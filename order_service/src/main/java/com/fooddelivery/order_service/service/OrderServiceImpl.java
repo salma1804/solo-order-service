@@ -1,12 +1,13 @@
 package com.fooddelivery.order_service.service;
 
+import com.fooddelivery.order_service.client.RestaurantClient;
+import com.fooddelivery.order_service.dto.MenuItemDTO;
 import com.fooddelivery.order_service.dto.OrderDTO;
 import com.fooddelivery.order_service.dto.OrderItemDTO;
 import com.fooddelivery.order_service.model.Order;
 import com.fooddelivery.order_service.model.OrderItem;
 import com.fooddelivery.order_service.model.OrderStatus;
 import com.fooddelivery.order_service.repository.OrderRepository;
-import com.fooddelivery.order_service.service.OrderService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -20,9 +21,25 @@ import java.util.stream.Collectors;
 public class OrderServiceImpl implements OrderService {
 
     private final OrderRepository orderRepository;
+    private final RestaurantClient restaurantClient;
 
     @Override
-    public OrderDTO createOrder(OrderDTO orderDTO) {
+    public OrderDTO createOrder(OrderDTO orderDTO, String token) {
+        // ← Validate all items are available
+        for (OrderItemDTO item : orderDTO.getOrderItems()) {
+            try {
+                MenuItemDTO menuItem = restaurantClient.getMenuItemById(
+                        "Bearer " + token, item.getMenuItemId());
+                if (menuItem == null || !menuItem.getAvailable()) {
+                    throw new RuntimeException("Menu item '" + item.getMenuItemId() + "' is not available!");
+                }
+            } catch (RuntimeException e) {
+                throw e;
+            } catch (Exception e) {
+                throw new RuntimeException("Failed to validate menu item: " + e.getMessage());
+            }
+        }
+
         Order order = Order.builder()
                 .restaurantId(orderDTO.getRestaurantId())
                 .customerId(orderDTO.getCustomerId())
@@ -61,6 +78,15 @@ public class OrderServiceImpl implements OrderService {
         return mapToDTO(order);
     }
 
+    @Override
+    public OrderDTO updateDeliveryId(Long id, Long deliveryId) {
+        Order order = orderRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Order not found"));
+        order.setDeliveryId(deliveryId);
+        order = orderRepository.save(order);
+        return mapToDTO(order);
+    }
+
     private BigDecimal calculateTotal(List<OrderItemDTO> items) {
         return items.stream()
                 .map(i -> i.getPrice().multiply(BigDecimal.valueOf(i.getQuantity())))
@@ -76,6 +102,7 @@ public class OrderServiceImpl implements OrderService {
                 .id(order.getId())
                 .restaurantId(order.getRestaurantId())
                 .customerId(order.getCustomerId())
+                .deliveryId(order.getDeliveryId())
                 .orderItems(items)
                 .totalPrice(order.getTotalPrice())
                 .status(order.getStatus())

@@ -5,8 +5,6 @@ import lombok.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
-import com.fooddelivery.order_service.model.OrderStatus;
-
 
 @Entity
 @Table(name = "orders")
@@ -23,6 +21,7 @@ public class Order {
 
     private Long restaurantId;
     private Long customerId;
+    private Long deliveryId;  // ← add this
 
     @OneToMany(cascade = CascadeType.ALL, fetch = FetchType.EAGER)
     @JoinColumn(name = "order_id")
