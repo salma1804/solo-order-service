@@ -22,10 +22,10 @@ jobs:
           cache: maven
 
       - name: Build and test
-        run: mvn clean package -DskipTests=true -f order-service/pom.xml
+        run: mvn clean package -DskipTests=true -f order_service/pom.xml
 
       - name: Upload JAR artifact
         uses: actions/upload-artifact@v4
         with:
           name: order-service-jar
-          path: order-service/target/*.jar
+          path: order_service/target/*.jar
