@@ -9,4 +9,5 @@ public interface OrderService {
     List<OrderDTO> getOrdersByCustomer(Long customerId);
     OrderDTO updateOrderStatus(Long id, String status);
     OrderDTO updateDeliveryId(Long id, Long deliveryId);
+    List<OrderDTO> getOrdersByRestaurant(Long restaurantId);
 }

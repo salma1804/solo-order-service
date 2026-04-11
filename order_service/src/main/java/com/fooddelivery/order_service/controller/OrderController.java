@@ -40,13 +40,13 @@ public class OrderController {
     }
 
     @GetMapping("/orders/{id}")
-    @PreAuthorize("hasRole('USER') or hasRole('ADMIN') or hasRole('DELIVERY')")
+    @PreAuthorize("hasRole('USER') or hasRole('ADMIN') or hasRole('DELIVERY') or hasRole('RESTAURANT')")
     public ResponseEntity<OrderDTO> getOrderById(@PathVariable Long id) {
         return ResponseEntity.ok(orderService.getOrderById(id));
     }
 
     @GetMapping("/orders/customer/{customerId}")
-    @PreAuthorize("hasRole('ADMIN') or hasRole('DELIVERY')")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('DELIVERY') or hasRole('USER')")
     public ResponseEntity<List<OrderDTO>> getOrdersByCustomer(@PathVariable Long customerId) {
         return ResponseEntity.ok(orderService.getOrdersByCustomer(customerId));
     }
@@ -112,5 +112,21 @@ public class OrderController {
         OrderDTO createdOrder = orderService.createOrder(orderDTO, token);
         cartService.clearCart(customerId);
         return ResponseEntity.ok(createdOrder);
+    }
+    @GetMapping("/orders/restaurant/{restaurantId}")
+    @PreAuthorize("hasRole('RESTAURANT')")
+    public ResponseEntity<List<OrderDTO>> getOrdersByRestaurant(@PathVariable Long restaurantId) {
+        return ResponseEntity.ok(orderService.getOrdersByRestaurant(restaurantId));
+    }
+
+    @PutMapping("/orders/{id}/restaurant-status")
+    @PreAuthorize("hasRole('RESTAURANT')")
+    public ResponseEntity<OrderDTO> updateRestaurantOrderStatus(
+            @PathVariable Long id,
+            @RequestParam String status) {
+        if (!status.equals("PREPARING") && !status.equals("CANCELLED")) {  // ← add CANCELLED
+            return ResponseEntity.badRequest().build();
+        }
+        return ResponseEntity.ok(orderService.updateOrderStatus(id, status));
     }
 }

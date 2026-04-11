@@ -116,4 +116,11 @@ public class OrderServiceImpl implements OrderService {
                 .price(dto.getPrice())
                 .build();
     }
+    @Override
+    public List<OrderDTO> getOrdersByRestaurant(Long restaurantId) {
+        return orderRepository.findByRestaurantId(restaurantId)
+                .stream()
+                .map(this::mapToDTO)
+                .collect(Collectors.toList());
+    }
 }
